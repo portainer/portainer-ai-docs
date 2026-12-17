@@ -30,13 +30,6 @@ site:
           default: true
           content:
             directory: ./portainer-run/documentation
-        - type: space
-          key: space-4
-          title: 1.4.1
-          path: 1.4.1
-          draft: true
-          content:
-            directory: ./portainer-run/documentation
     - type: section
       key: section-2
       title: Portainer-Command
