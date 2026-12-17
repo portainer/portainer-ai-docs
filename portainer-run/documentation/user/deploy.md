@@ -4,7 +4,7 @@ Deploy is how applications get onto Kubernetes in Portainer-Run. Drop in the fil
 
 ## Two ways to provide source
 
-**File upload**: upload or drag in the files your AI tool produced. Portainer-Run commits those files to your configured Git target before deploying.
+**File upload**: upload or drag in the files your AI tool produced. Portainer-Run commits those files to your configured Git target before deploying. If your administrator has turned on code scanning, the files are scanned first (see [Code scan](deploy.md#code-scan)).
 
 <figure><img src="../.gitbook/assets/deploy-upload-files.png" alt=""><figcaption></figcaption></figure>
 
@@ -18,12 +18,28 @@ The runtime is detected from the file structure. Detection runs in priority orde
 
 | Signal                                                     | Runtime               |
 | ---------------------------------------------------------- | --------------------- |
-| `package.json` or `server.js` present                      | Node.js 22            |
+| `package.json` or `server.js` present                      | Node.js 24            |
 | `requirements.txt` present, or any `.py` file              | Python 3.13           |
 | Any `.php` file                                            | PHP 8.4 (Apache)      |
 | `Gemfile` present, or any `.rb` file                       | Ruby 3.4              |
 | All files are static assets (HTML, CSS, JS, images, fonts) | nginx                 |
 | No match                                                   | nginx (safe fallback) |
+
+### Start command for Node.js apps
+
+For a Node.js app, Portainer-Run works out the start command from the files, in this order:
+
+1. `npm start`, if `package.json` has a `start` script.
+2. Otherwise `node` on the `main` file named in `package.json` (trying `<main>`, `<main>.js` and `<main>/index.js`).
+3. Otherwise `node` on the first of these that exists: `server.js`, `index.js`, `app.js`, `src/server.js`, `src/index.js`.
+
+If none of these is found, Deploy shows "No start command found. Add a start script to package.json.", with the list of what Portainer-Run looked for, and the app isn't deployed. Once a start command is found, Deploy shows the runtime and the command it will use.
+
+### Port
+
+Each runtime has a default port: 3000 for Node.js, 8000 for Python, 80 for PHP, 9292 for Ruby and 8080 for nginx. Portainer-Run sets the `PORT` environment variable to the app's port, and the app isn't treated as ready until it accepts connections on that port. Make the app listen on `0.0.0.0` and the port in `PORT`. If it doesn't, its status says, for example, "Your app isn't listening on port 3000 yet."
+
+### Environment variables
 
 If your uploaded files include a `.env.example`, Portainer-Run detects it and presents an editable list of keys before deploying. Keys whose names look like secrets (for example those containing `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY` or `AUTH`) are masked in the form. Masking only affects how the value is displayed: every environment variable value is stored in a Kubernetes Secret (`<appname>-app-secrets`) rather than committed to Git, so the manifest in your repository never contains a value.
 
@@ -31,7 +47,7 @@ If the app is an nginx site and your upload contains exactly one HTML file and n
 
 ## Size
 
-Each application is given a T-shirt size, which sets its CPU and memory. **Small** is the default and fits most apps.
+Each application is given a T-shirt size, which sets its CPU and memory. **Small** is the default and fits most apps. The table shows the default sizes; administrators can change what each size gets in [Settings](admin/settings.md#app-sizes), and the Deploy page shows the current values.
 
 | Size   | CPU requested / limit | Memory requested / limit |
 | ------ | --------------------- | ------------------------ |
@@ -41,13 +57,31 @@ Each application is given a T-shirt size, which sets its CPU and memory. **Small
 
 Choosing Medium or Large requires a reason, between 10 and 500 characters, explaining why the app needs more than Small. The reason is saved with the app in Git and shown to anyone who views it.
 
+## Lifetime
+
+An app can be given a **Lifetime**: how long it runs before Portainer-Run stops it. Choose 1 day, 1 week, 1 month or Never. When the lifetime runs out, Portainer-Run stops the app (scales it to 0), and deletes it, with its files in Git, when the grace period is over, unless someone extends it. The form shows what will happen, and the longest lifetime your administrator allows in that environment.
+
+The default lifetime, the maximum lifetime and the grace period are set by your administrator in [Settings](admin/settings.md#app-lifetimes). By default there's no default lifetime and no maximum, so apps run until someone deletes them. See [Applications](applications.md#lifetime) to extend a lifetime or keep an app forever.
+
+## Code scan
+
+If your administrator has turned on [code scanning](admin/settings.md#code-scanning), Portainer-Run checks uploaded files with the Assistant's AI model before it commits them, looking for hardcoded secrets, backdoors, obfuscated code, unexpected outbound calls and other dangerous patterns. This applies to file uploads on Deploy, to **Files** on an app's Edit screen, and to deploys over [MCP](mcp.md). Apps deployed from an existing Git repository aren't scanned.
+
+The scan runs on the Files step, and **Next** waits until it finishes. Each finding shows its severity (critical, high, medium or low), what the problem is, where it is, and why. **Copy for your AI agent** copies the findings so your AI coding tool can fix them, and **Scan again** rescans the files.
+
+* When the administrator chose **Warn about findings**, you can commit anyway after ticking "I've checked these and want to commit anyway."
+* When the administrator chose **Block on findings**, critical and high findings must be fixed before you can continue. Medium and low findings need the same confirmation as above.
+* If the scan can't run, the administrator's setting decides whether you can commit without a scan or must wait for a scan that works.
+
+Portainer-Run records each time someone commits after confirming.
+
 ## What happens on deploy
 
 Up to four init containers run in sequence before the application starts, each conditional on what's needed:
 
 1. **vibe-web-guard**: present for PHP and nginx only. Configures the web server to refuse requests for dotfiles and dot directories (such as `.env` and `.git`), so they are never served from the web root. `/.well-known/` stays reachable.
 2. **vibe-sync**: always present. Clones the source files from Git into a PersistentVolume. The repository's `.git` directory is removed from the application's directory after the clone.
-3. **vibe-install**: present for Node.js, Python, Ruby, and PHP. Runs the runtime's dependency installer (`npm install`, `pip install`, `bundle install`, or `composer install`) against the PVC. Skipped entirely for nginx and static deployments.
+3. **vibe-install**: present for Node.js, Python, Ruby, and PHP. Runs the runtime's dependency installer (`npm install --omit=dev`, `pip install`, `bundle install`, or `composer install`) against the PVC. Skipped entirely for nginx and static deployments. If the install fails, the app's status says so (for example "Installing dependencies failed (2 restarts)") and its log is shown on the Logs tab.
 4. **vibe-env**: always present. Writes a `.env` file to the PVC from the application's Kubernetes Secret, so the application works whether or not it uses a dotenv library itself. The values are also supplied to the application as environment variables. For nginx deployments no `.env` file is written, and any `.env` left by an earlier version is removed.
 
 None of this requires a build step. Once the init containers finish, the main application container starts against the pre-populated PVC using a stock public runtime image, with resources set by the app's [size](deploy.md#size). See [Applications](applications.md) for how to change the size afterward.
@@ -56,7 +90,7 @@ The manifest and (for file-upload deployments) the source files are committed to
 
 ## Updating a deployed app
 
-Any update follows the same path as the initial deploy, and is also available directly from an application's **Edit** tab via **Upload updated files**: select a folder or files and click **Commit & Restart** to commit the change to Git and redeploy. If Portainer can't apply a saved change straight away, Portainer-Run tells you the change is saved in Git and that it applies the next time Portainer checks the app's stack for changes. Alternatively, push new commits to the source repository directly if you're using Git-source mode; Portainer's GitOps engine picks up the change on its next reconciliation pass. The PersistentVolume retains its state across pod restarts, so anything the application wrote to disk, including uploaded files and user data, persists through the update. See [Applications](applications.md) for the full Edit tab reference.
+Any update follows the same path as the initial deploy, and is also available directly from an application's **Edit** screen: drop new or changed files into **Files** and click **Commit & Restart** to commit the change to Git and redeploy. Uploaded files are scanned first if code scanning is on. If Portainer can't apply a saved change straight away, Portainer-Run tells you the change is saved in Git and that it applies the next time Portainer checks the app's stack for changes. Alternatively, push new commits to the source repository directly if you're using Git-source mode; Portainer's GitOps engine picks up the change on its next reconciliation pass. The PersistentVolume retains its state across pod restarts, so anything the application wrote to disk, including uploaded files and user data, persists through the update. See [Applications](applications.md#edit) for the full Edit screen reference.
 
 To pull a fresh runtime image, for example after a runtime security release, use **Redeploy** (see [Applications](applications.md#redeploy)). Administrators can redeploy many apps at once from [Runtime updates](admin/runtime-updates.md).
 

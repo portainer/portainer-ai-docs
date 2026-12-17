@@ -52,7 +52,7 @@ At scale, with dozens of clusters and hundreds of workloads, firing individual p
 
 The server maintains two things under `/app/data`:
 
-* **`portainer-run.db`**: a SQLite database storing encrypted [Git target](../user/admin/git-targets.md) credentials.
+* **`portainer-run.db`**: a SQLite database storing encrypted [Git target](../user/admin/git-targets.md) credentials, app [lifetimes](../user/applications.md#lifetime) and their log, and a record of commits made after confirming [code scan](../user/deploy.md#code-scan) findings.
 * **`cache.json`**: a file-backed cache of deployment status. On reconnect, the last known state is shown immediately while live data loads in the background, so the UI never shows a blank slate after a refresh.
 
 Both are keyed appropriately and persist only if `/app/data` is mounted as durable storage. `ENCRYPTION_KEY` must stay identical across every restart and redeploy. It's what makes the Git target credentials in that database readable, and losing or changing it makes them permanently undecryptable.
