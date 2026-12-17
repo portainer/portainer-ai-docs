@@ -13,7 +13,7 @@ The page lists the applications Portainer-Run has deployed across every environm
 | **Name**           | The application's name.                                        |
 | **Environment**    | The Kubernetes environment the application runs in.            |
 | **Project space**  | The Kubernetes namespace the application is deployed into.     |
-| **Runtime**        | The application's runtime, for example Node.js 22.             |
+| **Runtime**        | The application's runtime, for example Node.js 24.             |
 | **Image**          | The runtime image the application uses.                        |
 | **Running digest** | The digest of the image each pod is running, one line per pod. |
 | **Pods started**   | When each pod started.                                         |
@@ -26,6 +26,12 @@ To redeploy:
 3. Select **Redeploy** in the bar that appears.
 
 Each redeploy is a commit to the application's manifest in Git. Portainer then applies the change to the cluster, and the new pods pull the image again.
+
+A redeploy pulls the latest image of the tag in the **Image** column; it doesn't change the tag. For example, Node.js applications deployed before 1.6.0 use `node:22` and stay on it when redeployed, while new Node.js applications use `node:24-trixie`.
+
+{% hint style="warning" %}
+In 1.6.0, the **Runtime** column shows the runtime type's label, not the image's version, so Node.js applications still on `node:22` show as Node.js 24. Check the **Image** column for the version an application actually runs.
+{% endhint %}
 
 If an environment can't be reached, a warning names it and the rest of the list still loads.
 
