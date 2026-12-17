@@ -75,6 +75,8 @@ Redeploy pulls the same image tag the application already uses. It doesn't move 
 
 An application can be given a lifetime when it's deployed (see [Lifetime](deploy.md#lifetime)). When the lifetime runs out, Portainer-Run stops the application (scales it to 0), so it can still be extended. When the grace period set by your administrator is over, the application is deleted, with its files in Git.
 
+Portainer-Run doesn't stop or delete an expired application on its own schedule. Each step runs in the browser of the next person who has Portainer-Run open in a visible tab and has the rights for that step: edit access to stop the application, and permission to delete it once the grace period is over. This can be its owner, a teammate, or an administrator. Until someone like that opens Portainer-Run, an expired application keeps running, and an application past its grace period isn't deleted.
+
 The **Lifetime** panel on the Overview tab shows when the application stops, when it's deleted, and its owner, with a **Lifetime log** of what has happened to it. From the panel you can:
 
 * **Extend** the lifetime by 1 day, 1 week or 1 month from now. Extending an expired application starts it again.

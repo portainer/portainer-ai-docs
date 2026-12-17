@@ -38,7 +38,7 @@ Portainer-Run is a React/Vite frontend served by a Node.js proxy. That proxy doe
 * **Exposing the `/mcp` endpoint** described in [MCP](../user/mcp.md).
 * **Maintaining a file-backed session cache** and the SQLite database backing [Git Targets](../user/admin/git-targets.md).
 
-User credentials never appear in server logs, and AI API keys never reach the browser. Both stay entirely server-side.
+User credentials never appear in server logs. Portainer-Run never shows a stored AI API key or sends it to users. However, on Portainer 3.2, an administrator's browser receives the stored AI keys from Portainer's add-on configuration API.
 
 ## Performance: aggregated status polling
 

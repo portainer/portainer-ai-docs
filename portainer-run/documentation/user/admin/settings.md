@@ -19,6 +19,10 @@ The following options are available:
 
 ## Code scanning
 
+{% hint style="info" %}
+Code scanning is a preview (proof of concept), and is off by default.
+{% endhint %}
+
 Code scanning checks code that people upload, on [Deploy](../deploy.md#code-scan), on an app's Edit screen, or over [MCP](../mcp.md), with the Assistant's AI model before Portainer-Run commits it. It looks for hardcoded secrets, backdoors, hidden code and calls home. It uses the Anthropic or OpenAI key under General, and sends the uploaded code, secrets included, to that provider. Until a key is set, the card says "No AI key is set" and scanning can't be turned on. Apps deployed from an existing Git repository aren't scanned.
 
 | Field/Option              | Overview                                                                                                                                                                                                  |
@@ -62,6 +66,8 @@ Sets how long apps run before Portainer-Run stops and deletes them. When an app'
 | Maximum lifetime    | The longest lifetime anyone may choose. With a maximum set, apps can't be kept forever. By default there's no maximum.                          |
 | Grace period (days) | How long an expired app stays stopped before it is deleted, from 0 to 365 days. The default is 30. A change applies to apps that expire after it. |
 | Per environment     | A default and a maximum for each environment, overriding the ones above.                                                                         |
+
+The stop and the delete run in the browser of the next person with the rights for that step who has Portainer-Run open in a visible tab, so an expired app keeps running until someone like that opens Portainer-Run. See [Applications](../applications.md#lifetime).
 
 Select **Save app lifetimes** to save. The changes apply to new deploys and extensions. Apps that are already running keep no lifetime until someone gives them one.
 

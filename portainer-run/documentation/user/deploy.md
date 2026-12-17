@@ -61,9 +61,13 @@ Choosing Medium or Large requires a reason, between 10 and 500 characters, expla
 
 An app can be given a **Lifetime**: how long it runs before Portainer-Run stops it. Choose 1 day, 1 week, 1 month or Never. When the lifetime runs out, Portainer-Run stops the app (scales it to 0), and deletes it, with its files in Git, when the grace period is over, unless someone extends it. The form shows what will happen, and the longest lifetime your administrator allows in that environment.
 
-The default lifetime, the maximum lifetime and the grace period are set by your administrator in [Settings](admin/settings.md#app-lifetimes). By default there's no default lifetime and no maximum, so apps run until someone deletes them. See [Applications](applications.md#lifetime) to extend a lifetime or keep an app forever.
+The default lifetime, the maximum lifetime and the grace period are set by your administrator in [Settings](admin/settings.md#app-lifetimes). By default there's no default lifetime and no maximum, so apps run until someone deletes them. See [Applications](applications.md#lifetime) to extend a lifetime or keep an app forever, and for when an expired app is actually stopped and deleted.
 
 ## Code scan
+
+{% hint style="info" %}
+Code scanning is a preview (proof of concept), and is off by default.
+{% endhint %}
 
 If your administrator has turned on [code scanning](admin/settings.md#code-scanning), Portainer-Run checks uploaded files with the Assistant's AI model before it commits them, looking for hardcoded secrets, backdoors, obfuscated code, unexpected outbound calls and other dangerous patterns. This applies to file uploads on Deploy, to **Files** on an app's Edit screen, and to deploys over [MCP](mcp.md). Apps deployed from an existing Git repository aren't scanned.
 

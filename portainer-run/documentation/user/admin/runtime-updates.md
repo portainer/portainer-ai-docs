@@ -29,6 +29,10 @@ Each redeploy is a commit to the application's manifest in Git. Portainer then a
 
 A redeploy pulls the latest image of the tag in the **Image** column; it doesn't change the tag. For example, Node.js applications deployed before 1.6.0 use `node:22` and stay on it when redeployed, while new Node.js applications use `node:24-trixie`.
 
+{% hint style="warning" %}
+In 1.6.0, the **Runtime** column shows the runtime type's label, not the image's version, so Node.js applications still on `node:22` show as Node.js 24. Check the **Image** column for the version an application actually runs.
+{% endhint %}
+
 If an environment can't be reached, a warning names it and the rest of the list still loads.
 
 To redeploy a single application, open it and use **Redeploy** instead. See [Applications](../applications.md#redeploy).
