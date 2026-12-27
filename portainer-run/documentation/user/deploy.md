@@ -6,6 +6,12 @@ Deploy is how applications get onto Kubernetes in Portainer-Run. Drop in the fil
 
 **File upload**: upload or drag in the files your AI tool produced. Portainer-Run commits those files to your configured Git target before deploying. If your administrator has turned on code scanning, the files are scanned first (see [Code scan](deploy.md#code-scan)).
 
+Images, fonts and other binary files are committed unchanged, byte for byte. If two uploaded files would be saved at the same path (a `\` in a path, as in some zips made on Windows, is read as `/`), the upload is refused with a message naming the path. Rename or remove one of them and try again.
+
+{% hint style="warning" %}
+Portainer-Run 1.6.0 and earlier corrupted binary files in uploads. Upgrading doesn't repair files already in Git. To fix an affected app, upload the original images, fonts or other binary files again from its [Edit](applications.md#edit) screen.
+{% endhint %}
+
 <figure><img src="../.gitbook/assets/deploy-upload-files.png" alt=""><figcaption></figcaption></figure>
 
 **Existing Git repository**: instead of uploading files, select a configured [Git target](admin/git-targets.md), branch, and optional subfolder. Portainer-Run fetches the file listing from that repository, detects the runtime, and clones directly from the source repository on every pod start. In this mode, no source files are additionally committed to the manifests repository; only the manifest itself is.
@@ -75,6 +81,7 @@ The scan runs on the Files step, and **Next** waits until it finishes. Each find
 
 * When the administrator chose **Warn about findings**, you can commit anyway after ticking "I've checked these and want to commit anyway."
 * When the administrator chose **Block on findings**, critical and high findings must be fixed before you can continue. Medium and low findings need the same confirmation as above.
+* Binary files, source maps and dependency folders such as `node_modules` aren't sent to the model, but they are still committed. They're listed as **Not scanned**, and you must confirm that you know what's in them before continuing. Lockfiles are also left out, without needing confirmation.
 * If the scan can't run, the administrator's setting decides whether you can commit without a scan or must wait for a scan that works.
 
 Portainer-Run records each time someone commits after confirming.
